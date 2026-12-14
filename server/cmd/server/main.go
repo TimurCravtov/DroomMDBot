@@ -58,7 +58,9 @@ func main() {
 	defer db.Close()
 	log.Printf("database: %s", cfg.DBPath)
 
-	startBot(ctx, cfg)
+	// The bot answers route numbers from the same data the API serves; it is stored once loaded.
+	var current atomic.Pointer[transit.Dataset]
+	startBot(ctx, cfg, &current)
 
 	if cfg.BackupEvery > 0 {
 		go backupLoop(ctx, db, cfg)
@@ -77,7 +79,6 @@ func main() {
 	log.Printf("loaded %d routes, %d stops, %d trips in %s",
 		len(ds.Routes), len(ds.Stops), ds.TripCount(), time.Since(start).Round(time.Millisecond))
 
-	var current atomic.Pointer[transit.Dataset]
 	current.Store(ds)
 	go refreshStatic(ctx, up, &current, cfg.StaticRefresh)
 
@@ -178,10 +179,10 @@ func backupLoop(ctx context.Context, db *store.Store, cfg config.Config) {
 	}
 }
 
-// startBot starts the Telegram bot (/start with a button that opens the app) when it is
-// configured. It polls for messages, so only one instance may run per bot token: set
+// startBot starts the Telegram bot (/start with a button that opens the app, and route numbers
+// answered with a button that opens the app on that route) when it is configured. It polls for messages, so only one instance may run per bot token: set
 // BOT_ENABLED=false anywhere else the same token is used, such as a development machine.
-func startBot(ctx context.Context, cfg config.Config) {
+func startBot(ctx context.Context, cfg config.Config, current *atomic.Pointer[transit.Dataset]) {
 	switch {
 	case cfg.BotToken == "":
 		return
@@ -191,7 +192,13 @@ func startBot(ctx context.Context, cfg config.Config) {
 		// Telegram only opens Mini Apps served over https.
 		log.Print("bot: not started: set APP_URL to the https address of the client, e.g. https://app.example.com")
 	default:
-		go bot.New(cfg.BotToken, cfg.AppURL).Run(ctx)
-		log.Printf("bot: answering /start with a button that opens %s", cfg.AppURL)
+		b := bot.New(cfg.BotToken, cfg.AppURL).WithRoutes(func() []transit.Route {
+			if ds := current.Load(); ds != nil {
+				return ds.Routes
+			}
+			return nil // the feed is still loading
+		})
+		go b.Run(ctx)
+		log.Printf("bot: answering /start and route numbers with buttons that open %s", cfg.AppURL)
 	}
 }
