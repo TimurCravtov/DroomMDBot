@@ -87,7 +87,7 @@ export function LocateButton({ onLocated }: { onLocated: (location: UserLocation
 export function ZoomButtons() {
   const { t } = useI18n();
   const map = useMap()[MAP_ID];
-  const half = `flex h-10 w-10 items-center justify-center text-xl ${hoverRow}`;
+  const half = `flex h-11 w-11 items-center justify-center text-xl ${hoverRow}`;
 
   return (
     <div className={`flex overflow-hidden rounded-full shadow-lg ${surface}`}>
