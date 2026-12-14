@@ -75,6 +75,11 @@ language (English, Romanian or Russian, by their Telegram language): a button su
 example both a bus and a trolleybus 5, it offers one button for each. Numbers that no route
 has are answered too; anything that is not a number is ignored.
 
+The reply is in the language chosen in the app's settings: the app saves it with
+`PUT /api/me/language` (`{"language": "en" | "ro" | "ru" | "auto"}`, only from Telegram, where the
+caller is known), and the bot looks it up by the sender's Telegram id. With "Auto", or before
+anything was chosen, it uses the language Telegram reports.
+
 ### Signing in
 
 `/api/me/*` identifies the caller by the `Authorization` header:
