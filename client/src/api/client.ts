@@ -31,6 +31,8 @@ export interface TransportClient {
   getSavedPlaces(): Promise<Place[]>;
   /** Saving a home or work place replaces the previous one of that kind. */
   savePlace(place: NewPlace): Promise<Place>;
+  /** Changes a saved place's name, icon, address and position; its kind and id stay. */
+  updatePlace(place: Place): Promise<Place>;
   deletePlace(placeId: string): Promise<void>;
   /** The user's favourite routes: named collections of routes. */
   getCollections(): Promise<RouteCollection[]>;

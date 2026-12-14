@@ -25,6 +25,7 @@ type LocalPart = Pick<
   TransportClient,
   | 'getSavedPlaces'
   | 'savePlace'
+  | 'updatePlace'
   | 'deletePlace'
   | 'getCollections'
   | 'saveCollection'
@@ -143,6 +144,22 @@ export class ApiClient implements TransportClient {
       return await this.json<Place>('/me/places', { method: 'POST', body: place, auth: true });
     } catch (e) {
       if (isUnauthorized(e)) return this.local.savePlace(place);
+      throw e;
+    }
+  }
+
+  async updatePlace(place: Place): Promise<Place> {
+    try {
+      return await this.json<Place>(`/me/places/${encodeURIComponent(place.id)}`, {
+        method: 'PUT',
+        body: place,
+        auth: true,
+      });
+    } catch (e) {
+      // Not signed in, or the place only ever existed in the local fallback.
+      if (isUnauthorized(e) || (e instanceof HttpError && e.status === 404)) {
+        return this.local.updatePlace(place);
+      }
       throw e;
     }
   }

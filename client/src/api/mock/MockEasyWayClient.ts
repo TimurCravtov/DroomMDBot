@@ -184,6 +184,12 @@ export class MockEasyWayClient implements TransportClient {
     return this.respond(place);
   }
 
+  updatePlace(place: Place): Promise<Place> {
+    this.places = this.places.map((p) => (p.id === place.id ? { ...place, kind: p.kind } : p));
+    this.persistPlaces();
+    return this.respond(this.places.find((p) => p.id === place.id) ?? place);
+  }
+
   deletePlace(placeId: string): Promise<void> {
     this.places = this.places.filter((p) => p.id !== placeId);
     this.persistPlaces();

@@ -123,7 +123,7 @@ export function useSearch(
   return { data, loading };
 }
 
-/** The user's saved places (home, work, custom) with save / remove helpers. */
+/** The user's saved places (home, work, custom) with save / edit / remove helpers. */
 export function useSavedPlaces() {
   const client = useTransportClient();
   const [places, setPlaces] = useState<Place[]>([]);
@@ -142,12 +142,18 @@ export function useSavedPlaces() {
     return place;
   };
 
+  const update = async (place: Place) => {
+    const updated = await client.updatePlace(place);
+    setPlaces(await client.getSavedPlaces());
+    return updated;
+  };
+
   const remove = async (placeId: string) => {
     await client.deletePlace(placeId);
     setPlaces(await client.getSavedPlaces());
   };
 
-  return { places, save, remove };
+  return { places, save, update, remove };
 }
 
 /** The user's favourite routes: named collections, with save / update / remove helpers. */
