@@ -61,6 +61,17 @@ func wordsFor(code string) words {
 	return languages["en"]
 }
 
+// languageOf is the language to answer a message in: the one the sender picked in the app if
+// they did, else the language Telegram reports for them.
+func (b *Bot) languageOf(ctx context.Context, m *message) string {
+	if b.language != nil {
+		if chosen := b.language(ctx, m.From.ID); chosen != "" {
+			return chosen
+		}
+	}
+	return m.From.LanguageCode
+}
+
 // routeNumber returns the route number a message asks for, or "" if it is not a number lookup.
 func routeNumber(text string) string {
 	m := numberText.FindStringSubmatch(strings.TrimSpace(text))
@@ -125,7 +136,7 @@ func (b *Bot) answerRouteNumber(ctx context.Context, m *message) error {
 	if number == "" || b.routes == nil {
 		return nil
 	}
-	w := wordsFor(m.From.LanguageCode)
+	w := wordsFor(b.languageOf(ctx, m))
 
 	routes := b.routes()
 	if len(routes) == 0 {

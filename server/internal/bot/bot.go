@@ -41,6 +41,16 @@ type Bot struct {
 	// routes lists the known routes, for answering route numbers; nil means the bot does not
 	// answer them. It is a function because the feed is reloaded while the bot runs.
 	routes func() []transit.Route
+	// language returns the language a Telegram user picked in the app, or "" if they have not;
+	// nil means only the language Telegram reports is used.
+	language func(ctx context.Context, telegramID int64) string
+}
+
+// WithLanguages lets the bot answer in the language a user picked in the app instead of the one
+// their Telegram is set to. The function may return "" for "no choice".
+func (b *Bot) WithLanguages(language func(ctx context.Context, telegramID int64) string) *Bot {
+	b.language = language
+	return b
 }
 
 // WithRoutes lets the bot answer messages that are a route number. The function is called per
@@ -70,6 +80,7 @@ type update struct {
 type message struct {
 	Text string `json:"text"`
 	From struct {
+		ID           int64  `json:"id"`
 		LanguageCode string `json:"language_code"`
 	} `json:"from"`
 	Chat struct {

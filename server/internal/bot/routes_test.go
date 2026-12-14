@@ -159,3 +159,34 @@ func TestMapURLKeepsAnExistingQuery(t *testing.T) {
 		t.Errorf("mapURL = %q (%v), want lang=ro and routes=a,b", got, err)
 	}
 }
+
+func TestTheAppLanguageBeatsTelegramsForTheReply(t *testing.T) {
+	chosen := map[int64]string{7: "ru"}
+	lookup := func(_ context.Context, id int64) string { return chosen[id] }
+	send := func(id int64, telegramLanguage string) string {
+		f, b := newFake(t)
+		b.WithRoutes(func() []transit.Route { return testRoutes }).WithLanguages(lookup)
+		u := fromUser(1, "10", telegramLanguage)
+		u.Message.From.ID = id
+		if err := b.handle(context.Background(), u); err != nil {
+			t.Fatal(err)
+		}
+		sent := f.called("sendMessage")
+		if len(sent) != 1 {
+			t.Fatalf("sent %d messages, want 1", len(sent))
+		}
+		return buttons(t, sent[0])[0][0]
+	}
+
+	// Telegram says English, but the user picked Russian in the app.
+	if got := send(7, "en"); got != "🚎 Троллейбус 10 на карте" {
+		t.Errorf("with a choice in the app: %q, want the Russian button", got)
+	}
+	// No choice (automatic): Telegram's language is used.
+	if got := send(8, "ro"); got != "🚎 Troleibuz 10 pe hartă" {
+		t.Errorf("without a choice: %q, want the Romanian button from Telegram's language", got)
+	}
+	if got := send(8, ""); got != "🚎 Trolleybus 10 on the map" {
+		t.Errorf("no language anywhere: %q, want English", got)
+	}
+}
