@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMap } from 'react-map-gl/maplibre';
 import { useI18n } from '../i18n';
 import { getCurrentLocation } from '../map/geolocation';
+import { haptic } from '../native';
 import type { UserLocation } from '../map/types';
 import { MAP_ID } from './TransitMap';
 import { hoverRow, roundButton, surface } from './ui';
@@ -65,8 +66,12 @@ export function LocateButton({ onLocated }: { onLocated: (location: UserLocation
         map.stop();
         map.flyTo({ center: [location.lng, location.lat], zoom: Math.max(map.getZoom(), 16) });
         setStatus('idle');
+        haptic('success');
       })
-      .catch(() => setStatus('denied'));
+      .catch(() => {
+        setStatus('denied');
+        haptic('warning');
+      });
   };
 
   return (

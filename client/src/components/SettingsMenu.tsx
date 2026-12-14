@@ -4,6 +4,7 @@ import { TbBrandGithub, TbCheck, TbSettings, TbX } from 'react-icons/tb';
 import type { ThemePreference } from '../hooks/useTheme';
 import { LANGUAGES, useI18n, type LanguagePreference } from '../i18n';
 import { MAP_STYLES, type MapStyleId } from '../map/mapStyles';
+import { haptic } from '../native';
 import { closeButton, hoverRow, mutedText, roundButton, surface } from './ui';
 
 const REPO_URL = 'https://github.com/TimurCravtov/DroomMDBot';
@@ -51,7 +52,10 @@ function Segmented<T extends string>({
           key={o.id}
           role="radio"
           aria-checked={o.id === value}
-          onClick={() => onChange(o.id)}
+          onClick={() => {
+            haptic('select');
+            onChange(o.id);
+          }}
           className={`min-w-[4.5rem] flex-1 rounded-full px-2 py-1.5 text-sm ${
             o.id === value
               ? 'bg-white font-semibold shadow dark:bg-ink-700'

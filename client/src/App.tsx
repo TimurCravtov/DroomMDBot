@@ -26,6 +26,7 @@ import {
 import { loadMapStyleId, saveMapStyleId, type MapStyleId } from './map/mapStyles';
 import type { Itinerary, Place, Route, Stop, Vehicle } from './api';
 import { getCurrentLocation } from './map/geolocation';
+import { haptic } from './native';
 import type { Endpoint, UserLocation } from './map/types';
 
 export function App() {
@@ -78,11 +79,15 @@ export function App() {
   // Stops and places are mutually exclusive selections: only one card at a time.
   const selectStop = (id: string | null) => {
     setStopId(id);
-    if (id) setFocusedPlace(null);
+    if (id) {
+      setFocusedPlace(null);
+      haptic('select');
+    }
   };
   const focusPlace = (place: Place) => {
     setStopId(null);
     setFocusedPlace(place);
+    haptic('select');
   };
 
   /** The device's position as a journey end; also shows it on the map. */
@@ -156,8 +161,10 @@ export function App() {
 
   // Clicking a vehicle shows its route: it becomes the selection if nothing was
   // selected (which means "all routes"), and is added to it otherwise.
-  const selectVehicle = (vehicle: Vehicle) =>
+  const selectVehicle = (vehicle: Vehicle) => {
+    haptic('tap');
     setRouteIds((ids) => (ids.includes(vehicle.routeId) ? ids : [...ids, vehicle.routeId]));
+  };
 
   // Markers for saved places, plus the temporary dropped pin.
   const mapPlaces = focusedPlace?.kind === 'pin' ? [...places, focusedPlace] : places;
