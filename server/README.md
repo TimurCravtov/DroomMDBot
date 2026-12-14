@@ -68,6 +68,13 @@ Mini App. At startup it also registers the command list and sets the bot's menu 
 open the app. Run one instance per token; use `BOT_ENABLED=false` for local runs that share
 the production token.
 
+It also answers a route number sent as a plain message (`10`, `№24`, `22A`) in the sender's
+language (English, Romanian or Russian, by their Telegram language): a button such as
+**🚎 Trolleybus 10 on the map** that opens the app with that route already shown
+(`APP_URL?routes=<route ids>`). If the number belongs to more than one kind of vehicle, for
+example both a bus and a trolleybus 5, it offers one button for each. Numbers that no route
+has are answered too; anything that is not a number is ignored.
+
 ### Signing in
 
 `/api/me/*` identifies the caller by the `Authorization` header:
