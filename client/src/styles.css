@@ -17,3 +17,70 @@
   --color-ink-900: #121212;
   --color-ink-950: #000000;
 }
+
+/* Space taken by the notch and the home indicator; 0 on screens without them. */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+/*
+ * App-like behaviour: the page itself never scrolls or bounces (the map and the cards inside
+ * it do), taps leave no grey flash, and interface text is not selectable. Fields and the
+ * bits worth copying (the credits, addresses in inputs) opt back in.
+ */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable],
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Buttons and rows react to the finger, not only to a mouse. */
+button,
+[role='button'],
+[role='radio'],
+a {
+  touch-action: manipulation;
+}
+
+/* Inputs under 16px make iOS zoom the page when they get focus. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Honour "reduce motion". */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
