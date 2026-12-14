@@ -1,3 +1,5 @@
+import { lockTelegramSwipe } from '../../native';
+
 /** The slice of Telegram's Mini App SDK that this app uses. */
 interface TelegramWebApp {
   /** Signed launch data; empty when the page is not opened inside Telegram. */
@@ -6,6 +8,18 @@ interface TelegramWebApp {
   initDataUnsafe?: { user?: { language_code?: string } };
   ready(): void;
   expand(): void;
+  /** Bot API 6.1+: colours of Telegram's own header and page background. */
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
+  /** Bot API 7.7+: stops a downward swipe from closing the Mini App while the map is dragged. */
+  disableVerticalSwipes?(): void;
+  isVersionAtLeast?(version: string): boolean;
+  /** Bot API 6.1+. */
+  HapticFeedback?: {
+    impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
+    notificationOccurred(type: 'error' | 'success' | 'warning'): void;
+    selectionChanged(): void;
+  };
 }
 
 declare global {
@@ -58,4 +72,5 @@ export function initTelegram() {
   const app = window.Telegram?.WebApp;
   app?.ready();
   app?.expand();
+  lockTelegramSwipe();
 }
