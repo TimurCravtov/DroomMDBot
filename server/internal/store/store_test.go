@@ -211,3 +211,54 @@ func TestDeletingAUserForgetsTheirLanguage(t *testing.T) {
 		t.Errorf("language after the account was deleted = %q, want none", got)
 	}
 }
+
+func TestUpdatePlaceChangesDetailsButNotKindOrOwner(t *testing.T) {
+	s := open(t)
+	gym, err := s.SavePlace(ctx, "tg:1", Place{Kind: "custom", Label: "Gym", Icon: "gym", Lat: 47.01, Lng: 28.84, Address: "Str. A 1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	moved := Place{ID: gym.ID, Kind: "custom", Label: " Pool ", Icon: "swim", Lat: 47.02, Lng: 28.85, Address: "Str. B 2"}
+	got, err := s.UpdatePlace(ctx, "tg:1", moved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Label != "Pool" || got.ID != gym.ID {
+		t.Errorf("updated = %+v, want the cleaned-up label and the same id", got)
+	}
+	places, _ := s.Places(ctx, "tg:1")
+	if len(places) != 1 || places[0].Label != "Pool" || places[0].Icon != "swim" || places[0].Lat != 47.02 || places[0].Address != "Str. B 2" {
+		t.Errorf("stored = %+v, want the new details in place of the old (not a second place)", places)
+	}
+
+	// Someone else's place, and one that does not exist, look the same.
+	if _, err := s.UpdatePlace(ctx, "tg:2", moved); !errors.Is(err, ErrNotFound) {
+		t.Errorf("another user's place: err = %v, want ErrNotFound", err)
+	}
+	if _, err := s.UpdatePlace(ctx, "tg:1", Place{ID: "p_nope", Kind: "custom", Label: "X", Lat: 1, Lng: 1}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing place: err = %v, want ErrNotFound", err)
+	}
+	// A place cannot change what it is, and must stay valid.
+	if _, err := s.UpdatePlace(ctx, "tg:1", Place{ID: gym.ID, Kind: "home", Label: "Home", Lat: 1, Lng: 1}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("changing the kind: err = %v, want ErrInvalid", err)
+	}
+	if _, err := s.UpdatePlace(ctx, "tg:1", Place{ID: gym.ID, Kind: "custom", Label: "  ", Lat: 1, Lng: 1}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("empty label: err = %v, want ErrInvalid", err)
+	}
+	if places, _ := s.Places(ctx, "tg:2"); len(places) != 0 {
+		t.Errorf("tg:2 gained places: %+v", places)
+	}
+}
+
+func TestUpdatingHomeKeepsItTheOnlyHome(t *testing.T) {
+	s := open(t)
+	home, _ := s.SavePlace(ctx, "tg:1", Place{Kind: "home", Label: "Home", Lat: 47.0, Lng: 28.8})
+	if _, err := s.UpdatePlace(ctx, "tg:1", Place{ID: home.ID, Kind: "home", Label: "Home", Lat: 47.1, Lng: 28.9, Address: "New"}); err != nil {
+		t.Fatal(err)
+	}
+	places, _ := s.Places(ctx, "tg:1")
+	if len(places) != 1 || places[0].Lat != 47.1 {
+		t.Errorf("places = %+v, want the one home, moved", places)
+	}
+}

@@ -226,6 +226,37 @@ func (s *Store) SavePlace(ctx context.Context, userID string, p Place) (Place, e
 	return p, tx.Commit()
 }
 
+// ErrNotFound is returned when a place does not exist, or belongs to someone else: the two look
+// the same, so ids of other users' places cannot be probed.
+var ErrNotFound = errors.New("no such place")
+
+// UpdatePlace changes the name, icon, address and position of one of the user's places. A
+// place keeps its kind (a home stays a home) and its id.
+func (s *Store) UpdatePlace(ctx context.Context, userID string, p Place) (Place, error) {
+	p, err := Validate(p)
+	if err != nil {
+		return p, err
+	}
+
+	var kind string
+	err = s.db.QueryRowContext(ctx, `SELECT kind FROM places WHERE id = ? AND user_id = ?`, p.ID, userID).Scan(&kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	if err != nil {
+		return p, err
+	}
+	if p.Kind != kind {
+		return p, fmt.Errorf("%w: a %s place cannot become a %s place", ErrInvalid, kind, p.Kind)
+	}
+
+	_, err = s.db.ExecContext(ctx, `
+		UPDATE places SET label = ?, address = ?, icon = ?, lat = ?, lng = ?
+		WHERE id = ? AND user_id = ?`,
+		p.Label, p.Address, p.Icon, p.Lat, p.Lng, p.ID, userID)
+	return p, err
+}
+
 // DeletePlace removes one of the user's places. It reports whether anything was removed,
 // so a user can't delete (or even detect) someone else's place by id.
 func (s *Store) DeletePlace(ctx context.Context, userID, placeID string) (bool, error) {
