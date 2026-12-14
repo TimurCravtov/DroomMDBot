@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { syncChromeColors } from '../native';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
@@ -18,6 +19,7 @@ function load(): ThemePreference {
 function apply(preference: ThemePreference) {
   const dark = preference === 'dark' || (preference === 'system' && matchMedia(DARK_QUERY).matches);
   document.documentElement.classList.toggle('dark', dark);
+  syncChromeColors(dark);
 }
 
 export function useTheme() {
