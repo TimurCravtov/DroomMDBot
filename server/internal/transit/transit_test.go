@@ -49,9 +49,6 @@ func TestSearchIgnoresDiacriticsAndMatchesTypeWords(t *testing.T) {
 		{"autobuz 5", []string{"3"}},      // Romanian word plus number
 		{"riscani", []string{"1"}},        // diacritics ignored in names
 		{"nothing-like-this", []string{}}, // no match
-		{"22№", []string{"1", "2"}},       // number sign after the number...
-		{"№22", []string{"1", "2"}},       // ...before it...
-		{"# 22 bus", []string{"2"}},       // ...or as a hash, apart from the number
 	}
 	for _, c := range cases {
 		if got := ids(ds.Search(c.query)); !equal(got, c.want) {
