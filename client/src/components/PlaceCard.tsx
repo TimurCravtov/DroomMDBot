@@ -4,6 +4,8 @@ import { useLabels } from '../hooks/useLabels';
 import { useLocationInfo } from '../hooks/useTransport';
 import { useI18n } from '../i18n';
 import { PlaceIcon } from './PlaceIcon';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
+import { SheetHandle } from './SheetHandle';
 import { closeButton, hoverRow, mutedText, surface } from './ui';
 
 interface Props {
@@ -21,9 +23,11 @@ export function PlaceCard({ place, onClose, onRemove, onShowStop, onDirections }
   const { t } = useI18n();
   const { describeLocation, placeName } = useLabels();
   const info = useLocationInfo(place);
+  const swipe = useSwipeToDismiss(onClose);
 
   return (
-    <div className={`rounded-2xl p-4 shadow-lg ${surface}`}>
+    <div className={`animate-sheet rounded-3xl p-4 shadow-xl ${surface}`} style={swipe.style}>
+      <SheetHandle handlers={swipe.handlers} />
       <div className="flex items-start gap-3">
         <PlaceIcon kind={place.kind} icon={place.icon} className="mt-0.5 h-5 w-5 shrink-0" />
         <div className="min-w-0 flex-1">

@@ -2,6 +2,8 @@ import type { Arrival, Stop } from '../api';
 import { useI18n, type Translate } from '../i18n';
 import { RouteNumber } from './RouteColors';
 import { TypeBadge } from './TypeBadge';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
+import { SheetHandle } from './SheetHandle';
 import { closeButton, hoverRow, mutedText, surface } from './ui';
 import { TbX } from 'react-icons/tb';
 
@@ -28,8 +30,10 @@ export function ArrivalsPanel({
   onClose,
 }: Props) {
   const { t } = useI18n();
+  const swipe = useSwipeToDismiss(onClose);
   return (
-    <div className={`rounded-2xl p-4 shadow-lg ${surface}`}>
+    <div className={`animate-sheet rounded-3xl p-4 shadow-xl ${surface}`} style={swipe.style}>
+      <SheetHandle handlers={swipe.handlers} />
       <div className="mb-2 flex items-start gap-2">
         <h2 className="text-base font-semibold leading-tight">{stop.name}</h2>
         <button
