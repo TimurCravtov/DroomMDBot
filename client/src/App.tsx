@@ -13,6 +13,7 @@ import { SettingsMenu } from './components/SettingsMenu';
 import { StyleSwitcher } from './components/StyleSwitcher';
 import { TransitMap } from './components/TransitMap';
 import { useAutoLocate } from './hooks/useAutoLocate';
+import { useLanguageSync } from './hooks/useLanguageSync';
 import { useTheme } from './hooks/useTheme';
 import { useI18n } from './i18n';
 import {
@@ -70,6 +71,7 @@ export function App() {
   const { preference: theme, setPreference: setTheme } = useTheme();
   const [mapStyleId, setMapStyleId] = useState<MapStyleId>(loadMapStyleId);
   // The map frames the linked routes; finding the user must not pull it away from them.
+  useLanguageSync();
   useAutoLocate(setUserLocation, { moveMap: linkedRouteIds.length === 0 });
 
   const changeMapStyle = (id: MapStyleId) => {
