@@ -14,6 +14,29 @@ interface TelegramWebApp {
   /** Bot API 7.7+: stops a downward swipe from closing the Mini App while the map is dragged. */
   disableVerticalSwipes?(): void;
   isVersionAtLeast?(version: string): boolean;
+  /**
+   * Bot API 8.0+: the device's location through Telegram, which holds the permission for the
+   * Mini App. The browser's own geolocation is unreliable inside Telegram's web views.
+   */
+  LocationManager?: {
+    isInited: boolean;
+    isLocationAvailable: boolean;
+    isAccessRequested: boolean;
+    isAccessGranted: boolean;
+    init(callback?: () => void): void;
+    /** Calls back with null when access is denied; asks the user first if not yet requested. */
+    getLocation(
+      callback: (
+        data: {
+          latitude: number;
+          longitude: number;
+          course?: number | null;
+          horizontal_accuracy?: number | null;
+        } | null,
+      ) => void,
+    ): void;
+    openSettings(): void;
+  };
   /** Bot API 6.1+. */
   HapticFeedback?: {
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
