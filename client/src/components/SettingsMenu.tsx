@@ -6,7 +6,7 @@ import { LANGUAGES, useI18n, type LanguagePreference } from '../i18n';
 import { MAP_STYLES, type MapStyleId } from '../map/mapStyles';
 import { isAutoLocateEnabled, setAutoLocateEnabled } from '../map/geolocation';
 import { haptic } from '../native';
-import { closeButton, hoverRow, mutedText, roundButton, surface } from './ui';
+import { closeButton, hoverRow, mutedText, roundButton, surfaceSolid } from './ui';
 
 const REPO_URL = 'https://github.com/TimurCravtov/DroomMDBot';
 
@@ -173,7 +173,7 @@ export function SettingsMenu({ theme, onThemeChange, mapStyleId, onMapStyleChang
               role="dialog"
               aria-modal="true"
               aria-labelledby="settings-title"
-              className={`relative flex h-full w-full flex-col shadow-2xl sm:max-w-md sm:rounded-r-3xl ${surface}`}
+              className={`relative flex h-full w-full flex-col shadow-2xl sm:max-w-md sm:rounded-r-3xl ${surfaceSolid}`}
             >
               <div className="flex shrink-0 items-center justify-between border-b border-ink-200 px-5 py-3 dark:border-ink-700">
                 <h2 id="settings-title" className="text-lg font-semibold">

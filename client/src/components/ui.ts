@@ -1,8 +1,15 @@
 // Shared class strings so every floating control themes the same way.
 // Dark styles apply when <html> has the `dark` class (see hooks/useTheme.ts).
 
-/** Floating card / button background, text and outline. */
+/**
+ * Floating card / button background, text and outline: frosted glass, so the map shows through
+ * a little, like the controls of a native maps app.
+ */
 export const surface =
+  'bg-white/85 text-ink-800 ring-1 ring-ink-200/80 backdrop-blur-xl backdrop-saturate-150 dark:bg-ink-800/85 dark:text-ink-100 dark:ring-ink-700/80';
+
+/** The same look without transparency, for full-screen sheets where the map is only a backdrop. */
+export const surfaceSolid =
   'bg-white text-ink-800 ring-1 ring-ink-200 dark:bg-ink-800 dark:text-ink-100 dark:ring-ink-700';
 
 /** Rows and buttons also darken under the finger (`hover:` only fires with a real pointer). */
