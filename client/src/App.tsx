@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrivalsPanel } from './components/ArrivalsPanel';
 import { CompassButton, LocateButton, ZoomButtons } from './components/MapControls';
 import { MapCredits } from './components/MapCredits';
@@ -24,6 +24,7 @@ import {
   useStops,
   useVehicles,
 } from './hooks/useTransport';
+import { routeIdsFromUrl } from './map/deepLink';
 import { loadMapStyleId, saveMapStyleId, type MapStyleId } from './map/mapStyles';
 import type { Itinerary, Place, Route, Stop, Vehicle } from './api';
 import { getCurrentLocation } from './map/geolocation';
@@ -34,7 +35,16 @@ export function App() {
   const { t } = useI18n();
   const { data: routes = [] } = useRoutes();
   const { data: stops = [] } = useStops();
-  const [routeIds, setRouteIds] = useState<string[]>([]);
+  // Opened from a link that names routes (the bot's buttons): start with those shown.
+  const [linkedRouteIds] = useState(routeIdsFromUrl);
+  const [routeIds, setRouteIds] = useState<string[]>(linkedRouteIds);
+  // A link can name routes that no longer exist; once the route list is known, drop those.
+  const linkChecked = useRef(linkedRouteIds.length === 0);
+  useEffect(() => {
+    if (linkChecked.current || routes.length === 0) return;
+    linkChecked.current = true;
+    setRouteIds((ids) => ids.filter((id) => routes.some((r) => r.id === id)));
+  }, [routes]);
   const [stopId, setStopId] = useState<string | null>(null);
   const { places, save: savePlace, remove: removePlace } = useSavedPlaces();
   const {
@@ -59,7 +69,8 @@ export function App() {
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
   const { preference: theme, setPreference: setTheme } = useTheme();
   const [mapStyleId, setMapStyleId] = useState<MapStyleId>(loadMapStyleId);
-  useAutoLocate(setUserLocation);
+  // The map frames the linked routes; finding the user must not pull it away from them.
+  useAutoLocate(setUserLocation, { moveMap: linkedRouteIds.length === 0 });
 
   const changeMapStyle = (id: MapStyleId) => {
     setMapStyleId(id);
