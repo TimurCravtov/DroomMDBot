@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -60,7 +61,7 @@ func main() {
 
 	// The bot answers route numbers from the same data the API serves; it is stored once loaded.
 	var current atomic.Pointer[transit.Dataset]
-	startBot(ctx, cfg, &current)
+	startBot(ctx, cfg, &current, db)
 
 	if cfg.BackupEvery > 0 {
 		go backupLoop(ctx, db, cfg)
@@ -182,7 +183,7 @@ func backupLoop(ctx context.Context, db *store.Store, cfg config.Config) {
 // startBot starts the Telegram bot (/start with a button that opens the app, and route numbers
 // answered with a button that opens the app on that route) when it is configured. It polls for messages, so only one instance may run per bot token: set
 // BOT_ENABLED=false anywhere else the same token is used, such as a development machine.
-func startBot(ctx context.Context, cfg config.Config, current *atomic.Pointer[transit.Dataset]) {
+func startBot(ctx context.Context, cfg config.Config, current *atomic.Pointer[transit.Dataset], db *store.Store) {
 	switch {
 	case cfg.BotToken == "":
 		return
@@ -197,6 +198,13 @@ func startBot(ctx context.Context, cfg config.Config, current *atomic.Pointer[tr
 				return ds.Routes
 			}
 			return nil // the feed is still loading
+		}).WithLanguages(func(ctx context.Context, telegramID int64) string {
+			// Replies follow the language chosen in the app; a failed lookup just means "no choice".
+			language, err := db.Language(ctx, fmt.Sprintf("tg:%d", telegramID))
+			if err != nil {
+				log.Printf("bot: reading the language of tg:%d: %v", telegramID, err)
+			}
+			return language
 		})
 		go b.Run(ctx)
 		log.Printf("bot: answering /start and route numbers with buttons that open %s", cfg.AppURL)
