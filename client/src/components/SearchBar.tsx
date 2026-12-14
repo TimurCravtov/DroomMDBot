@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { TbArrowLeft, TbChevronRight, TbDirections, TbMap2, TbMapPin, TbPlus, TbSearch, TbX } from 'react-icons/tb';
+import {
+  TbArrowLeft,
+  TbCheck,
+  TbChevronRight,
+  TbDirections,
+  TbMap2,
+  TbMapPin,
+  TbPlus,
+  TbSearch,
+  TbX,
+} from 'react-icons/tb';
 import type {
   GeocodeResult,
   Place,
@@ -18,7 +28,7 @@ import { RoutePills } from './RoutePills';
 import { ScrollRow } from './ScrollRow';
 import { TypeBadge } from './TypeBadge';
 import { TypeFilter } from './TypeFilter';
-import { closeButton, hoverRow, mutedText, surface } from './ui';
+import { closeButton, hoverRow, mutedText, press, surface } from './ui';
 
 export type SearchShortcut = 'home' | 'work' | 'add' | 'map' | 'directions';
 
@@ -122,6 +132,8 @@ export function SearchBar({
   const { placeName } = useLabels();
   const [query, setQuery] = useState('');
   const [type, setType] = useState<TransportType | null>(null);
+  // Routes added with the "+" in the results, waiting to be shown on the map together.
+  const [picked, setPicked] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { data, loading } = useSearch(query);
@@ -147,9 +159,12 @@ export function SearchBar({
   const work = places.find((p) => p.kind === 'work');
   const customPlaces = places.filter((p) => p.kind === 'custom');
 
+  const pickedRoutes = picked.flatMap((id) => routesById.get(id) ?? []);
+
   const close = () => {
     setQuery('');
     setType(null);
+    setPicked([]);
     inputRef.current?.blur();
     onExpandedChange(false);
   };
@@ -157,6 +172,18 @@ export function SearchBar({
   const pick = (fn: () => void) => {
     fn();
     close();
+  };
+
+  /** Shows the routes added with "+", plus this one if given, and leaves the search. */
+  const showRoutes = (routeId?: string) =>
+    pick(() => onRoutesChange(routeId && !picked.includes(routeId) ? [...picked, routeId] : picked));
+
+  /** "+" on a result: add the route (or take it back out) and start a fresh search for the next. */
+  const togglePicked = (routeId: string) => {
+    setPicked((ids) => (ids.includes(routeId) ? ids.filter((x) => x !== routeId) : [...ids, routeId]));
+    setQuery('');
+    setType(null);
+    inputRef.current?.focus();
   };
 
   // With nothing typed there is nothing to keep open: a click outside collapses the bar.
@@ -198,6 +225,22 @@ export function SearchBar({
           ) : (
             <TbSearch className="h-5 w-5 shrink-0 text-ink-400" />
           )}
+          {pickedRoutes.map((r) => (
+            <span
+              key={r.id}
+              className="flex shrink-0 items-center gap-0.5 rounded-full bg-ink-100 py-0.5 pl-1 pr-0.5 dark:bg-ink-700"
+            >
+              <RouteNumber routeId={r.id} number={r.number} type={r.type} />
+              <button
+                type="button"
+                aria-label={t('search.removeRoute', { number: r.number })}
+                className={closeButton}
+                onClick={() => setPicked((ids) => ids.filter((x) => x !== r.id))}
+              >
+                <TbX className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
           <input
             ref={inputRef}
             value={query}
@@ -207,8 +250,11 @@ export function SearchBar({
             onFocus={() => onExpandedChange(true)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') close();
+              // Backspace in an empty field takes back the last route added, like a tag input.
+              if (e.key === 'Backspace' && !query && picked.length > 0) setPicked((ids) => ids.slice(0, -1));
               if (e.key === 'Enter') {
-                if (routes[0]) pick(() => onSelectRoute(routes[0].id));
+                if (!hasQuery && picked.length > 0) showRoutes();
+                else if (routes[0]) showRoutes(routes[0].id);
                 else if (stops[0]) pick(() => onSelectStop(stops[0].id));
                 else if (foundPlaces[0]) pick(() => onSelectPlace(foundPlaces[0]));
                 else if (locations[0]) pick(() => onSelectLocation(locations[0]));
@@ -226,6 +272,18 @@ export function SearchBar({
               }}
             >
               <TbX className="h-5 w-5" />
+            </button>
+          )}
+          {expanded && picked.length > 0 && (
+            <button
+              type="button"
+              aria-label={t('search.showPicked', { count: picked.length })}
+              title={t('search.showPicked', { count: picked.length })}
+              className={`flex h-8 shrink-0 items-center gap-1 rounded-full bg-ink-900 pl-2.5 pr-3 text-sm font-semibold text-white dark:bg-white dark:text-ink-900 ${press}`}
+              onClick={() => showRoutes()}
+            >
+              <TbCheck className="h-4 w-4" />
+              {picked.length}
             </button>
           )}
         </label>
@@ -393,18 +451,34 @@ export function SearchBar({
 
           {routes.length > 0 && (
             <Section title={`${t('section.routes')} · ${routes.length}`}>
-              {routes.map((r) => (
-                <li key={r.id}>
-                  <button
-                    className={`flex w-full items-center gap-3 px-4 py-3 text-left ${hoverRow}`}
-                    onClick={() => pick(() => onSelectRoute(r.id))}
-                  >
-                    <RouteNumber routeId={r.id} number={r.number} type={r.type} />
-                    <TypeBadge type={r.type} />
-                    <span className={`truncate text-sm ${mutedText}`}>{r.name}</span>
-                  </button>
-                </li>
-              ))}
+              {routes.map((r) => {
+                const added = picked.includes(r.id);
+                return (
+                  <li key={r.id} className="flex items-center">
+                    <button
+                      className={`flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 text-left ${hoverRow}`}
+                      onClick={() => showRoutes(r.id)}
+                    >
+                      <RouteNumber routeId={r.id} number={r.number} type={r.type} />
+                      <TypeBadge type={r.type} />
+                      <span className={`truncate text-sm ${mutedText}`}>{r.name}</span>
+                    </button>
+                    {/* Adds the route to the selection and clears the field for the next search. */}
+                    <button
+                      aria-label={t(added ? 'search.removeRoute' : 'search.addRoute', { number: r.number })}
+                      aria-pressed={added}
+                      className={`mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-ink-200 dark:ring-ink-600 ${press} ${
+                        added
+                          ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900'
+                          : `${hoverRow}`
+                      }`}
+                      onClick={() => togglePicked(r.id)}
+                    >
+                      {added ? <TbCheck className="h-5 w-5" /> : <TbPlus className="h-5 w-5" />}
+                    </button>
+                  </li>
+                );
+              })}
             </Section>
           )}
 
