@@ -20,6 +20,7 @@ export const ru: Record<MessageKey, Message> = {
   'place.myLocation': 'Моё местоположение',
   'place.arrivalsAt': 'Прибытие на остановке {stop}',
   'place.remove': 'Удалить из сохранённых мест',
+  'place.edit': 'Изменить место',
   'location.near': 'Рядом с {name}',
   'location.city': 'Кишинёв',
 
@@ -118,6 +119,8 @@ export const ru: Record<MessageKey, Message> = {
   'pick.dropHere': 'Поставить метку здесь',
   'pick.useThis': 'Выбрать эту точку',
   'pick.saveHere': 'Сохранить здесь',
+  'pick.editing': 'Изменить место',
+  'pick.saveChanges': 'Сохранить изменения',
 
   'directions.title': 'Как добраться',
   'directions.close': 'Закрыть построение маршрута',

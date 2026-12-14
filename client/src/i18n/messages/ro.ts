@@ -20,6 +20,7 @@ export const ro: Record<MessageKey, Message> = {
   'place.myLocation': 'Locația mea',
   'place.arrivalsAt': 'Sosiri la {stop}',
   'place.remove': 'Elimină din locurile salvate',
+  'place.edit': 'Modifică locul',
   'location.near': 'Lângă {name}',
   'location.city': 'Chișinău',
 
@@ -113,6 +114,8 @@ export const ro: Record<MessageKey, Message> = {
   'pick.dropHere': 'Fixează aici',
   'pick.useThis': 'Folosește acest punct',
   'pick.saveHere': 'Salvează aici',
+  'pick.editing': 'Modifică locul',
+  'pick.saveChanges': 'Salvează modificările',
 
   'directions.title': 'Direcții',
   'directions.close': 'Închide direcțiile',

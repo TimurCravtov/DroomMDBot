@@ -34,6 +34,7 @@ export const en = {
   'place.myLocation': 'My location',
   'place.arrivalsAt': 'Arrivals at {stop}',
   'place.remove': 'Remove from saved places',
+  'place.edit': 'Edit this place',
   'location.near': 'Near {name}',
   'location.city': 'Chișinău',
 
@@ -127,6 +128,8 @@ export const en = {
   'pick.dropHere': 'Drop pin here',
   'pick.useThis': 'Use this point',
   'pick.saveHere': 'Save here',
+  'pick.editing': 'Edit place',
+  'pick.saveChanges': 'Save changes',
 
   'directions.title': 'Directions',
   'directions.close': 'Close directions',
