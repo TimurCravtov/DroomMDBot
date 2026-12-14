@@ -4,6 +4,7 @@ import { TbBrandGithub, TbCheck, TbSettings, TbX } from 'react-icons/tb';
 import type { ThemePreference } from '../hooks/useTheme';
 import { LANGUAGES, useI18n, type LanguagePreference } from '../i18n';
 import { MAP_STYLES, type MapStyleId } from '../map/mapStyles';
+import { isAutoLocateEnabled, setAutoLocateEnabled } from '../map/geolocation';
 import { haptic } from '../native';
 import { closeButton, hoverRow, mutedText, roundButton, surface } from './ui';
 
@@ -17,6 +18,48 @@ interface Props {
 }
 
 const THEMES: ThemePreference[] = ['light', 'dark', 'system'];
+
+/** An on/off row with a native-style switch. */
+function Toggle({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      onClick={() => {
+        haptic('select');
+        onChange(!checked);
+      }}
+      className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 ring-ink-200 dark:ring-ink-700 ${hoverRow}`}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className={`block text-xs ${mutedText}`}>{hint}</span>
+      </span>
+      <span
+        aria-hidden
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+          checked ? 'bg-emerald-500' : 'bg-ink-300 dark:bg-ink-600'
+        }`}
+      >
+        <span
+          className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-5' : ''
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -76,6 +119,7 @@ function Segmented<T extends string>({
 export function SettingsMenu({ theme, onThemeChange, mapStyleId, onMapStyleChange }: Props) {
   const { t, preference, setPreference } = useI18n();
   const [open, setOpen] = useState(false);
+  const [autoLocate, setAutoLocate] = useState(isAutoLocateEnabled);
   const gearRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -184,6 +228,18 @@ export function SettingsMenu({ theme, onThemeChange, mapStyleId, onMapStyleChang
                     value={mapStyleId}
                     options={MAP_STYLES.map((s) => ({ id: s.id, label: t(`mapStyle.${s.id}`) }))}
                     onChange={onMapStyleChange}
+                  />
+                </Section>
+
+                <Section title={t('settings.location')}>
+                  <Toggle
+                    label={t('settings.autoLocate')}
+                    hint={t('settings.autoLocateHint')}
+                    checked={autoLocate}
+                    onChange={(on) => {
+                      setAutoLocate(on);
+                      setAutoLocateEnabled(on);
+                    }}
                   />
                 </Section>
 
