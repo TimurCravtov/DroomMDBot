@@ -1,4 +1,4 @@
-import { TbBus, TbDirections, TbTrash, TbX } from 'react-icons/tb';
+import { TbBus, TbDirections, TbPencil, TbTrash, TbX } from 'react-icons/tb';
 import type { Place, Stop } from '../api';
 import { useLabels } from '../hooks/useLabels';
 import { useLocationInfo } from '../hooks/useTransport';
@@ -13,13 +13,15 @@ interface Props {
   onClose: () => void;
   /** Only offered for saved places. */
   onRemove?: () => void;
+  /** Only offered for saved places: change the name, icon or position. */
+  onEdit?: () => void;
   onShowStop: (stop: Stop) => void;
   /** Plan a journey to this place. */
   onDirections: () => void;
 }
 
 /** Details of the focused place, with a shortcut to the nearest stop's arrivals. */
-export function PlaceCard({ place, onClose, onRemove, onShowStop, onDirections }: Props) {
+export function PlaceCard({ place, onClose, onRemove, onEdit, onShowStop, onDirections }: Props) {
   const { t } = useI18n();
   const { describeLocation, placeName } = useLabels();
   const info = useLocationInfo(place);
@@ -60,6 +62,15 @@ export function PlaceCard({ place, onClose, onRemove, onShowStop, onDirections }
             <span className={`text-xs ${mutedText}`}>
               {t('unit.m', { n: info.distanceMeters })}
             </span>
+          </button>
+        )}
+        {onEdit && (
+          <button
+            className={`flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm ${hoverRow}`}
+            onClick={onEdit}
+          >
+            <TbPencil className="h-5 w-5 shrink-0" />
+            {t('place.edit')}
           </button>
         )}
         {onRemove && (
