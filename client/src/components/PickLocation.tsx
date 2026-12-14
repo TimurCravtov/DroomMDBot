@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TbMapPin, TbMapPinFilled, TbSearch, TbX } from 'react-icons/tb';
 import { useMap } from 'react-map-gl/maplibre';
-import type { GeocodeResult, PlaceKind } from '../api';
+import type { GeocodeResult, Place, PlaceKind } from '../api';
 import { useAboveKeyboard } from '../hooks/useAboveKeyboard';
 import { useLabels } from '../hooks/useLabels';
 import { useGeocode, useLocationInfo } from '../hooks/useTransport';
@@ -28,6 +28,8 @@ export type PickPurpose = PlaceKind | 'from' | 'to';
 
 interface Props {
   purpose: PickPurpose;
+  /** A saved place being edited: the card starts on its name, icon and position. */
+  editing?: Place;
   onConfirm: (picked: PickedLocation) => void;
   onCancel: () => void;
 }
@@ -45,7 +47,7 @@ function approxDistanceMeters(a: { lat: number; lng: number }, b: { lat: number;
 }
 
 /** Fixed pin in the middle of the screen; the user pans the map under it and confirms. */
-export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
+export function PickLocation({ purpose, editing, onConfirm, onCancel }: Props) {
   const { t } = useI18n();
   const { describeLocation } = useLabels();
   const map = useMap()[MAP_ID];
@@ -54,10 +56,13 @@ export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
   const [typing, setTyping] = useState(false);
   const fit = useAboveKeyboard(cardRef, REST_BOTTOM_PX, typing);
   const [center, setCenter] = useState<{ lat: number; lng: number } | null>(null);
-  const [name, setName] = useState('');
-  const [icon, setIcon] = useState(DEFAULT_PLACE_ICON);
-  const [addressQuery, setAddressQuery] = useState('');
-  const [chosen, setChosen] = useState<GeocodeResult | null>(null);
+  const [name, setName] = useState(editing?.label ?? '');
+  const [icon, setIcon] = useState(editing?.icon || DEFAULT_PLACE_ICON);
+  const [addressQuery, setAddressQuery] = useState(editing?.address ?? '');
+  // The saved address counts as chosen until the pin is moved away from it.
+  const [chosen, setChosen] = useState<GeocodeResult | null>(
+    editing?.address ? { label: editing.address, lat: editing.lat, lng: editing.lng } : null,
+  );
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const info = useLocationInfo(center);
   const suggestions = useGeocode(addressQuery);
@@ -78,6 +83,8 @@ export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
 
   useEffect(() => {
     if (!map) return;
+    // Editing starts where the place is, not wherever the map happened to be.
+    if (editing) map.jumpTo({ center: [editing.lng, editing.lat], zoom: Math.max(map.getZoom(), 16) });
     const sync = () => {
       const c = map.getCenter();
       setCenter({ lat: c.lat, lng: c.lng });
@@ -87,6 +94,8 @@ export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
     return () => {
       map.off('moveend', sync);
     };
+    // Only when the map becomes available: the place being edited does not change meanwhile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
   const confirm = () => {
@@ -112,7 +121,7 @@ export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
           className={`pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2 shadow-lg ${surface}`}
         >
           <div>
-            <h2 className="text-sm font-semibold">{t(`pick.${purpose}`)}</h2>
+            <h2 className="text-sm font-semibold">{editing ? t('pick.editing') : t(`pick.${purpose}`)}</h2>
             <p className={`text-xs ${mutedText}`}>{t('pick.hint')}</p>
           </div>
           <button aria-label={t('common.cancel')} className={closeButton} onClick={onCancel}>
@@ -228,7 +237,9 @@ export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
               disabled={!center}
               onClick={confirm}
             >
-              {purpose === 'pin'
+              {editing
+                ? t('pick.saveChanges')
+                : purpose === 'pin'
                 ? t('pick.dropHere')
                 : purpose === 'from' || purpose === 'to'
                   ? t('pick.useThis')
