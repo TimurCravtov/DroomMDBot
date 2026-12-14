@@ -84,6 +84,12 @@ CREATE TABLE IF NOT EXISTS route_collections (
 );
 
 CREATE INDEX IF NOT EXISTS route_collections_by_user ON route_collections(user_id);
+
+-- the interface language a user chose in the app ("en", "ro" or "ru"); no row means automatic
+CREATE TABLE IF NOT EXISTS user_language (
+	user_id  TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	language TEXT NOT NULL
+);
 `
 
 // Open opens (creating it if needed) the database at path and applies the schema.

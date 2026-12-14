@@ -161,3 +161,53 @@ func TestDataSurvivesReopening(t *testing.T) {
 		t.Errorf("after reopening: %+v", got)
 	}
 }
+
+func TestLanguageIsRememberedReplacedAndForgotten(t *testing.T) {
+	s := open(t)
+
+	if got, err := s.Language(ctx, "tg:1"); err != nil || got != "" {
+		t.Fatalf("language of a new user = %q, %v; want none", got, err)
+	}
+	if err := s.SetLanguage(ctx, "tg:1", "ru"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Language(ctx, "tg:1"); got != "ru" {
+		t.Errorf("language = %q, want ru", got)
+	}
+	if err := s.SetLanguage(ctx, "tg:1", "ro"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Language(ctx, "tg:1"); got != "ro" {
+		t.Errorf("language after a change = %q, want ro", got)
+	}
+	// Another user is unaffected.
+	if got, _ := s.Language(ctx, "tg:2"); got != "" {
+		t.Errorf("another user's language = %q, want none", got)
+	}
+
+	// "auto" (or empty) forgets the choice.
+	for _, auto := range []string{"auto", ""} {
+		s.SetLanguage(ctx, "tg:1", "ru")
+		if err := s.SetLanguage(ctx, "tg:1", auto); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := s.Language(ctx, "tg:1"); got != "" {
+			t.Errorf("language after %q = %q, want none", auto, got)
+		}
+	}
+
+	if err := s.SetLanguage(ctx, "tg:1", "klingon"); !errors.Is(err, ErrInvalid) {
+		t.Errorf("unknown language: err = %v, want ErrInvalid", err)
+	}
+}
+
+func TestDeletingAUserForgetsTheirLanguage(t *testing.T) {
+	s := open(t)
+	s.SetLanguage(ctx, "tg:1", "ru")
+	if err := s.DeleteUser(ctx, "tg:1"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Language(ctx, "tg:1"); got != "" {
+		t.Errorf("language after the account was deleted = %q, want none", got)
+	}
+}
