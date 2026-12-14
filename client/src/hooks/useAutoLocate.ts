@@ -10,10 +10,14 @@ const ZOOM_ON_START = 15;
 /**
  * Finds the user when the app opens, but only if they have already allowed location (so no
  * permission prompt appears out of the blue): the blue dot is shown and the map moves to it,
- * unless the user has already started moving it themselves.
+ * unless the user has already started moving it themselves, or `moveMap` is off (the app was
+ * opened on something else, such as a linked route, that the map is already framing).
  * Does nothing when the position is outside Moldova, where the map cannot go, or on any failure.
  */
-export function useAutoLocate(onLocated: (location: UserLocation) => void) {
+export function useAutoLocate(
+  onLocated: (location: UserLocation) => void,
+  { moveMap = true }: { moveMap?: boolean } = {},
+) {
   const map = useMap()[MAP_ID];
 
   useEffect(() => {
@@ -33,7 +37,7 @@ export function useAutoLocate(onLocated: (location: UserLocation) => void) {
         location.lng >= west && location.lng <= east && location.lat >= south && location.lat <= north;
       if (cancelled || !inside) return;
       onLocated(location);
-      if (!userMovedMap) map.flyTo({ center: [location.lng, location.lat], zoom: ZOOM_ON_START });
+      if (moveMap && !userMovedMap) map.flyTo({ center: [location.lng, location.lat], zoom: ZOOM_ON_START });
     })().catch(() => {});
     return () => {
       cancelled = true;
