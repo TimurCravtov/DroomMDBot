@@ -26,6 +26,10 @@ func normalize(s string) string {
 	return diacritics.Replace(strings.ToLower(s))
 }
 
+// numberSigns are the marks people put around a route number ("№22", "22№", "#22"); they are
+// not part of any name, so they only get in the way of matching.
+var numberSigns = strings.NewReplacer("№", " ", "#", " ")
+
 // tolerance is how many typos a query word may contain: none for short words, where
 // one slip would match half the alphabet.
 func tolerance(word string) int {
@@ -109,7 +113,7 @@ func routeMatches(r Route, words []string, fuzzy bool) bool {
 // Search finds routes by number, name or vehicle type, and stops by name.
 func (d *Dataset) Search(query string) SearchResults {
 	res := SearchResults{Routes: []Route{}, Stops: []StopResult{}, Places: []struct{}{}}
-	words := strings.Fields(normalize(query))
+	words := strings.Fields(numberSigns.Replace(normalize(query)))
 	if len(words) == 0 {
 		return res
 	}
