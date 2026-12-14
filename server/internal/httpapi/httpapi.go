@@ -72,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/me/collections", mine(s.saveCollection))
 	mux.Handle("PUT /api/me/collections/{id}", mine(s.updateCollection))
 	mux.Handle("DELETE /api/me/collections/{id}", mine(s.deleteCollection))
+	mux.Handle("PUT /api/me/language", mine(s.setLanguage))
 	mux.Handle("DELETE /api/me", mine(s.deleteMe))
 	return s.withCORS(withLogging(mux))
 }
