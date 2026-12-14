@@ -47,7 +47,7 @@ export function App() {
     setRouteIds((ids) => ids.filter((id) => routes.some((r) => r.id === id)));
   }, [routes]);
   const [stopId, setStopId] = useState<string | null>(null);
-  const { places, save: savePlace, remove: removePlace } = useSavedPlaces();
+  const { places, save: savePlace, update: updatePlace, remove: removePlace } = useSavedPlaces();
   const {
     collections,
     save: saveCollection,
@@ -55,6 +55,8 @@ export function App() {
     remove: removeCollection,
   } = useCollections();
   const [focusedPlace, setFocusedPlace] = useState<Place | null>(null);
+  // A saved place whose name, icon or position is being changed on the map.
+  const [editingPlace, setEditingPlace] = useState<Place | null>(null);
   // Set while the user is choosing a point on the map; says what the point is for.
   const [pickPurpose, setPickPurpose] = useState<PickPurpose | null>(null);
   // Journey planning: the two ends (null = the panel is closed) and the itinerary drawn.
@@ -88,7 +90,7 @@ export function App() {
     .map((id) => routes.find((r) => r.id === id))
     .filter((r): r is Route => !!r);
 
-  const picking = pickPurpose !== null;
+  const picking = pickPurpose !== null || editingPlace !== null;
   const directionsOpen = directions !== null;
 
   // Stops and places are mutually exclusive selections: only one card at a time.
@@ -172,6 +174,24 @@ export function App() {
     );
   };
 
+  const saveEdit = async (picked: PickedLocation) => {
+    const place = editingPlace;
+    setEditingPlace(null);
+    if (!place) return;
+    const custom = place.kind === 'custom';
+    focusPlace(
+      await updatePlace({
+        ...place,
+        // Home and work keep their fixed names; only a custom place can be renamed or re-iconed.
+        label: custom ? picked.name.trim() || place.label : place.label,
+        icon: custom ? picked.icon : place.icon,
+        lat: picked.lat,
+        lng: picked.lng,
+        address: picked.address ?? undefined,
+      }),
+    );
+  };
+
   const showStopArrivals = (stop: Stop) => selectStop(stop.id);
 
   // Clicking a vehicle shows its route: it becomes the selection if nothing was
@@ -182,7 +202,10 @@ export function App() {
   };
 
   // Markers for saved places, plus the temporary dropped pin.
-  const mapPlaces = focusedPlace?.kind === 'pin' ? [...places, focusedPlace] : places;
+  // The one being edited is left off: the pin on the screen's centre stands in for it.
+  const mapPlaces = (focusedPlace?.kind === 'pin' ? [...places, focusedPlace] : places).filter(
+    (p) => p.id !== editingPlace?.id,
+  );
 
   // While the search bar is expanded or a map point is being picked, the rest fades away.
   const fade = (hide: boolean) =>
@@ -340,6 +363,14 @@ export function App() {
                       setFocusedPlace(null);
                     }
               }
+              onEdit={
+                focusedPlace.kind === 'pin'
+                  ? undefined
+                  : () => {
+                      setEditingPlace(focusedPlace);
+                      setFocusedPlace(null);
+                    }
+              }
               onShowStop={showStopArrivals}
               onDirections={() =>
                 openDirections({
@@ -368,6 +399,18 @@ export function App() {
             onPickOnMap={setPickPurpose}
             compact={directionsCompact}
             onCompactChange={setDirectionsCompact}
+          />
+        )}
+
+        {editingPlace && (
+          <PickLocation
+            purpose={editingPlace.kind}
+            editing={editingPlace}
+            onConfirm={(picked) => void saveEdit(picked)}
+            onCancel={() => {
+              focusPlace(editingPlace);
+              setEditingPlace(null);
+            }}
           />
         )}
 
