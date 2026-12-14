@@ -165,3 +165,45 @@ func TestDeleteMeErasesTheAccount(t *testing.T) {
 		t.Error("deleting one account touched another")
 	}
 }
+
+func TestEditAPlaceInPlace(t *testing.T) {
+	h := testServer(t)
+	rec := call(h, "POST", "/api/me/places", alice, `{"kind":"custom","label":"Gym","icon":"gym","lat":47.01,"lng":28.84}`)
+	var saved store.Place
+	json.Unmarshal(rec.Body.Bytes(), &saved)
+
+	path := "/api/me/places/" + saved.ID
+	// The id in the address wins over any id in the body.
+	rec = call(h, "PUT", path, alice, `{"id":"p_other","kind":"custom","label":"Pool","icon":"swim","lat":47.02,"lng":28.85,"address":"Str. B 2"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("edit: status %d: %s", rec.Code, rec.Body.String())
+	}
+	var edited store.Place
+	json.Unmarshal(rec.Body.Bytes(), &edited)
+	if edited.ID != saved.ID || edited.Label != "Pool" || edited.Address != "Str. B 2" {
+		t.Errorf("edited = %+v, want the same place with the new details", edited)
+	}
+	if got := decodePlaces(t, call(h, "GET", "/api/me/places", alice, "")); len(got) != 1 || got[0].Label != "Pool" || got[0].Icon != "swim" {
+		t.Errorf("list = %+v, want the one place, edited", got)
+	}
+
+	// Others cannot edit it, and must not be able to tell it exists.
+	if rec := call(h, "PUT", path, bob, `{"kind":"custom","label":"Mine","lat":1,"lng":1}`); rec.Code != http.StatusNotFound {
+		t.Errorf("bob editing alice's place: status %d, want 404", rec.Code)
+	}
+	if rec := call(h, "PUT", "/api/me/places/p_nope", alice, `{"kind":"custom","label":"X","lat":1,"lng":1}`); rec.Code != http.StatusNotFound {
+		t.Errorf("editing a missing place: status %d, want 404", rec.Code)
+	}
+	if rec := call(h, "PUT", path, alice, `{"kind":"home","label":"Home","lat":1,"lng":1}`); rec.Code != http.StatusBadRequest {
+		t.Errorf("changing the kind: status %d, want 400", rec.Code)
+	}
+	if rec := call(h, "PUT", path, alice, `not json`); rec.Code != http.StatusBadRequest {
+		t.Errorf("bad body: status %d, want 400", rec.Code)
+	}
+	if rec := call(h, "PUT", path, "", `{"kind":"custom","label":"Pool","lat":1,"lng":1}`); rec.Code != http.StatusUnauthorized {
+		t.Errorf("without credentials: status %d, want 401", rec.Code)
+	}
+	if got := decodePlaces(t, call(h, "GET", "/api/me/places", alice, "")); got[0].Label != "Pool" {
+		t.Errorf("a rejected edit changed the place: %+v", got)
+	}
+}

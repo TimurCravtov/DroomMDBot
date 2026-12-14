@@ -59,6 +59,30 @@ func (s *Server) savePlace(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *Server) updatePlace(w http.ResponseWriter, r *http.Request) {
+	var in store.Place
+	body := http.MaxBytesReader(w, r.Body, maxPlaceBody)
+	if err := json.NewDecoder(body).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "request body must be a place as JSON")
+		return
+	}
+	in.ID = r.PathValue("id") // the address says which place, whatever the body claims
+
+	saved, err := s.store.UpdatePlace(r.Context(), userID(r), in)
+	switch {
+	case errors.Is(err, store.ErrInvalid):
+		writeError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, store.ErrNotFound):
+		// Also the answer for another user's place: nothing to learn about it.
+		writeError(w, http.StatusNotFound, err.Error())
+	case err != nil:
+		log.Printf("storage: updating place for %s: %v", userID(r), err)
+		writeError(w, http.StatusInternalServerError, "storage error")
+	default:
+		writeJSON(w, http.StatusOK, saved)
+	}
+}
+
 func (s *Server) deletePlace(w http.ResponseWriter, r *http.Request) {
 	removed, err := s.store.DeletePlace(r.Context(), userID(r), r.PathValue("id"))
 	switch {

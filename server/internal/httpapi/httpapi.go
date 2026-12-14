@@ -67,6 +67,7 @@ func (s *Server) Handler() http.Handler {
 	mine := func(h http.HandlerFunc) http.Handler { return s.auth.Middleware(h) }
 	mux.Handle("GET /api/me/places", mine(s.listPlaces))
 	mux.Handle("POST /api/me/places", mine(s.savePlace))
+	mux.Handle("PUT /api/me/places/{id}", mine(s.updatePlace))
 	mux.Handle("DELETE /api/me/places/{id}", mine(s.deletePlace))
 	mux.Handle("GET /api/me/collections", mine(s.listCollections))
 	mux.Handle("POST /api/me/collections", mine(s.saveCollection))
