@@ -12,6 +12,7 @@ import { RouteColorsProvider } from './components/RouteColors';
 import { SettingsMenu } from './components/SettingsMenu';
 import { StyleSwitcher } from './components/StyleSwitcher';
 import { TransitMap } from './components/TransitMap';
+import { useAutoLocate } from './hooks/useAutoLocate';
 import { useTheme } from './hooks/useTheme';
 import { useI18n } from './i18n';
 import {
@@ -58,6 +59,7 @@ export function App() {
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
   const { preference: theme, setPreference: setTheme } = useTheme();
   const [mapStyleId, setMapStyleId] = useState<MapStyleId>(loadMapStyleId);
+  useAutoLocate(setUserLocation);
 
   const changeMapStyle = (id: MapStyleId) => {
     setMapStyleId(id);
