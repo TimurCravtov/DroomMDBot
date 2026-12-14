@@ -212,6 +212,10 @@ export class ApiClient implements TransportClient {
     }
   }
 
+  async setLanguage(language: string): Promise<void> {
+    await this.json<void>('/me/language', { method: 'PUT', body: { language }, auth: true });
+  }
+
   planTrip(from: LatLng, to: LatLng): Promise<Itinerary[]> {
     return this.json<Itinerary[]>(`/plan?from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`);
   }

@@ -216,6 +216,10 @@ export class MockEasyWayClient implements TransportClient {
     return this.respond(undefined);
   }
 
+  setLanguage(): Promise<void> {
+    return this.respond(undefined); // nothing to tell: there is no bot in the mock
+  }
+
   geocode(query: string): Promise<GeocodeResult[]> {
     const words = normalize(query.trim()).split(/\s+/).filter(Boolean);
     if (words.length === 0) return this.respond([]);

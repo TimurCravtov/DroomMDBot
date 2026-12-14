@@ -38,6 +38,11 @@ export interface TransportClient {
   /** Renames a collection and replaces its routes. */
   updateCollection(collection: RouteCollection): Promise<RouteCollection>;
   deleteCollection(collectionId: string): Promise<void>;
+  /**
+   * Tells the server which language the user picked, so the Telegram bot answers in it; "auto"
+   * means no choice. Only meaningful for a signed-in user.
+   */
+  setLanguage(language: string): Promise<void>;
   /** Journeys from one point to another, fastest first (walking and riding legs). */
   planTrip(from: LatLng, to: LatLng): Promise<Itinerary[]>;
   /** Finds street addresses matching free text. */
