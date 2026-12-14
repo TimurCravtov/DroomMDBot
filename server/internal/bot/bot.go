@@ -1,5 +1,5 @@
 // Package bot is the Telegram side of the app: it answers /start with a button that opens
-// the Mini App.
+// the Mini App, and a route number ("10") with a button that opens the app on that route.
 //
 // It talks to the Bot API with plain HTTPS and receives messages by long polling
 // (getUpdates), so it needs no public webhook and works the same on a laptop and on a
@@ -17,6 +17,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"droommd/server/internal/transit"
 )
 
 // ButtonText is the label of the button that opens the app.
@@ -25,7 +27,8 @@ const ButtonText = "Droom :: Routers 📌"
 const (
 	welcomeText = "Droom :: Routers 📌\n\n" +
 		"Live buses and trolleybuses in Chișinău: see where they are right now, " +
-		"find a route, and save your home and work."
+		"find a route, and save your home and work.\n\n" +
+		"Or just send a route number, like 10, and I'll open it on the map."
 	pollTimeoutSeconds = 30
 	maxBackoff         = 30 * time.Second
 )
@@ -35,6 +38,16 @@ type Bot struct {
 	appURL  string
 	apiBase string // https://api.telegram.org, overridable in tests
 	http    *http.Client
+	// routes lists the known routes, for answering route numbers; nil means the bot does not
+	// answer them. It is a function because the feed is reloaded while the bot runs.
+	routes func() []transit.Route
+}
+
+// WithRoutes lets the bot answer messages that are a route number. The function is called per
+// message and may return nil while the route list is not loaded yet.
+func (b *Bot) WithRoutes(routes func() []transit.Route) *Bot {
+	b.routes = routes
+	return b
 }
 
 // New returns a bot that opens appURL (the Mini App, which must be an https address).
@@ -56,6 +69,9 @@ type update struct {
 
 type message struct {
 	Text string `json:"text"`
+	From struct {
+		LanguageCode string `json:"language_code"`
+	} `json:"from"`
 	Chat struct {
 		ID   int64  `json:"id"`
 		Type string `json:"type"`
@@ -216,6 +232,8 @@ func (b *Bot) handle(ctx context.Context, u update) error {
 	switch command(m.Text) {
 	case "start", "app", "help":
 		return b.sendWelcome(ctx, m.Chat.ID)
+	case "":
+		return b.answerRouteNumber(ctx, m)
 	}
 	return nil
 }
