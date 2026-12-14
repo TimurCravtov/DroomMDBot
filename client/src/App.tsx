@@ -194,12 +194,12 @@ export function App() {
 
         <MapCredits mapStyleId={mapStyleId} />
 
-        <div className={`absolute bottom-4 right-3 z-10 flex items-center gap-2 ${hideOnlyWhenSearching}`}>
+        <div className={`absolute bottom-[calc(var(--sab)+1rem)] right-[calc(var(--sar)+0.75rem)] z-10 flex items-center gap-2 ${hideOnlyWhenSearching}`}>
           <ZoomButtons />
           <LocateButton onLocated={setUserLocation} />
         </div>
 
-        <div className={`absolute bottom-16 left-3 z-20 ${hideWhenSearching}`}>
+        <div className={`absolute bottom-[calc(var(--sab)+4rem)] left-[calc(var(--sal)+0.75rem)] z-20 ${hideWhenSearching}`}>
           <RoutePicker
             routes={routes}
             selectedRouteIds={routeIds}
@@ -215,7 +215,7 @@ export function App() {
           />
         </div>
 
-        <div className={`absolute left-4 top-4 z-[1000] ${hideWhenSearching}`}>
+        <div className={`absolute left-[calc(var(--sal)+1rem)] top-[calc(var(--sat)+1rem)] z-[1000] ${hideWhenSearching}`}>
           <SettingsMenu
             theme={theme}
             onThemeChange={setTheme}
@@ -224,7 +224,7 @@ export function App() {
           />
         </div>
 
-        <div className={`absolute right-4 top-4 z-[1000] flex gap-2 ${hideWhenSearching}`}>
+        <div className={`absolute right-[calc(var(--sar)+1rem)] top-[calc(var(--sat)+1rem)] z-[1000] flex gap-2 ${hideWhenSearching}`}>
           <StyleSwitcher value={mapStyleId} onChange={changeMapStyle} />
           <CompassButton />
         </div>
@@ -265,7 +265,7 @@ export function App() {
 
         {selectedRoutes.length > 0 && (
           <div
-            className={`pointer-events-none absolute inset-x-4 top-[4.75rem] z-[1000] flex justify-center ${hideWhenSearching}`}
+            className={`pointer-events-none absolute inset-x-4 top-[calc(var(--sat)+4.75rem)] z-[1000] flex justify-center ${hideWhenSearching}`}
           >
             {/* Faded out is not enough: this layer sits over the search shortcuts, so it
                 must stop catching clicks too, or a tap on "Home" lands on an invisible chip. */}
@@ -286,7 +286,7 @@ export function App() {
 
         {selectedStop && (
           <div
-            className={`absolute bottom-[7rem] left-4 right-4 z-10 sm:right-auto sm:w-80 ${hideWhenSearching}`}
+            className={`absolute bottom-[calc(var(--sab)+7rem)] left-4 right-4 z-10 sm:right-auto sm:w-80 ${hideWhenSearching}`}
           >
             <ArrivalsPanel
               stop={selectedStop}
@@ -305,7 +305,7 @@ export function App() {
 
         {focusedPlace && (
           <div
-            className={`absolute bottom-[7rem] left-4 right-4 z-10 sm:right-auto sm:w-80 ${hideWhenSearching}`}
+            className={`absolute bottom-[calc(var(--sab)+7rem)] left-4 right-4 z-10 sm:right-auto sm:w-80 ${hideWhenSearching}`}
           >
             <PlaceCard
               place={focusedPlace}
