@@ -107,7 +107,7 @@ export function PickLocation({ purpose, onConfirm, onCancel }: Props) {
         <TbMapPinFilled className="h-10 w-10 text-ink-900 drop-shadow-lg dark:text-white" />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-4 top-4 z-[1000] flex justify-center">
+      <div className="pointer-events-none absolute inset-x-4 top-[calc(var(--sat)+1rem)] z-[1000] flex justify-center">
         <div
           className={`pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2 shadow-lg ${surface}`}
         >

@@ -175,7 +175,7 @@ export function SearchBar({
     <>
       <div
         ref={barRef}
-        className={`absolute top-4 z-[1000] transition-[left,right,opacity] duration-500 ease-in-out ${
+        className={`absolute top-[calc(var(--sat)+1rem)] z-[1000] transition-[left,right,opacity] duration-500 ease-in-out ${
           hidden ? 'pointer-events-none opacity-0' : ''
         }`}
         style={{

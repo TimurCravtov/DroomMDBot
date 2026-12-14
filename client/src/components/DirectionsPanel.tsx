@@ -188,7 +188,7 @@ export function DirectionsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itinerary, from, to]);
 
-  const placement = `absolute left-4 right-4 top-4 z-[1000] transition-opacity duration-300 md:right-auto md:w-[26rem] ${
+  const placement = `absolute left-4 right-4 top-[calc(var(--sat)+1rem)] z-[1000] transition-opacity duration-300 md:right-auto md:w-[26rem] ${
     hidden ? 'pointer-events-none opacity-0' : ''
   }`;
 

@@ -39,7 +39,7 @@ export function MapCredits({ mapStyleId }: Props) {
   const basemap = (style.style.sources.base as { attribution?: string }).attribution ?? '';
 
   return (
-    <div ref={rootRef} className="absolute bottom-4 left-3 z-30">
+    <div ref={rootRef} className="absolute bottom-[calc(var(--sab)+1rem)] left-[calc(var(--sal)+0.75rem)] z-30">
       <button
         aria-label={t('credits.button')}
         aria-expanded={open}
